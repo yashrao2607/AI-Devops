@@ -2,12 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "frontend": {
+      "framework": "vite",
       "root": "frontend",
       "rewrites": [
         { "source": "/(.*)", "destination": "/index.html" }
       ]
     },
     "backend": {
+      "framework": "container",
       "runtime": "container",
       "root": ".",
       "entrypoint": "backend/Dockerfile.vercel"
