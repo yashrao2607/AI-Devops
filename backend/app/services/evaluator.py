@@ -220,10 +220,17 @@ class EvaluationEngine:
     @classmethod
     def save_report(cls, summary: EvaluationSummary, output_path: str = "evaluation-report.json"):
         """Saves evaluation report to JSON file."""
+        import tempfile
         abs_out = os.path.abspath(output_path)
-        with open(abs_out, "w", encoding="utf-8") as f:
-            json.dump(summary.model_dump(mode="json"), f, indent=2)
-        logger.info("Saved evaluation benchmark report to: %s", abs_out)
+        try:
+            with open(abs_out, "w", encoding="utf-8") as f:
+                json.dump(summary.model_dump(mode="json"), f, indent=2)
+            logger.info("Saved evaluation benchmark report to: %s", abs_out)
+        except OSError:
+            fallback = os.path.join(tempfile.gettempdir(), os.path.basename(output_path))
+            with open(fallback, "w", encoding="utf-8") as f:
+                json.dump(summary.model_dump(mode="json"), f, indent=2)
+            logger.info("Saved evaluation benchmark report to fallback: %s", fallback)
 
         # Also write to root directory and /app if available
         for extra in [_ROOT_DIR, "/app"]:

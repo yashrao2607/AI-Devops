@@ -34,7 +34,9 @@ def get_evaluation_results():
         return _LATEST_EVALUATION_REPORT
 
     # Check if report exists on disk in candidate locations
+    import tempfile
     candidates = [
+        os.path.join(tempfile.gettempdir(), "evaluation-report.json"),
         "evaluation-report.json",
         os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "evaluation-report.json"),
         "/app/evaluation-report.json",

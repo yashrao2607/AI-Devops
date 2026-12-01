@@ -1,0 +1,41 @@
+# ==============================================================================
+# DeploySafe Backend Dockerfile for Vercel Container Functions
+# ==============================================================================
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    APP_ENV=production \
+    DATABASE_URL=sqlite:////tmp/deploysafe.db \
+    CHROMA_PATH=/tmp/chroma_db
+
+WORKDIR /app
+
+# Install minimal OS runtime dependencies (git is required for repo inspection & cloning)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+COPY backend/requirements.txt /app/backend/requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r /app/backend/requirements.txt
+
+# Create non-root user and application directories
+RUN useradd -m -u 1000 appuser && \
+    mkdir -p /app/data /app/chroma_db /app/cloned_repos /app/backend/app && \
+    chown -R appuser:appuser /app
+
+# Copy application source code and benchmark evaluation fixtures
+COPY --chown=appuser:appuser backend/app /app/backend/app
+COPY --chown=appuser:appuser demo-repos /app/demo-repos
+COPY --chown=appuser:appuser evaluation /app/evaluation
+COPY --chown=appuser:appuser evaluation-report.json /app/evaluation-report.json
+
+USER appuser
+
+EXPOSE 80
+
+CMD ["sh", "-c", "python -m uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-80}"]

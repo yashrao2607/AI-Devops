@@ -105,9 +105,17 @@ class RepositoryLoader:
         owner, repo_name = match.group(1), match.group(2)
         repo_id = repository_id or f"{cls._sanitize_slug(owner)}_{cls._sanitize_slug(repo_name)}"
 
-        # Store in persistent cloned_repos directory so clones survive across runs and server restarts
+        # Store in persistent cloned_repos directory, falling back to /tmp if root is read-only
         cloned_base = os.path.abspath("cloned_repos")
-        os.makedirs(cloned_base, exist_ok=True)
+        try:
+            os.makedirs(cloned_base, exist_ok=True)
+            test_probe = os.path.join(cloned_base, ".write_test")
+            with open(test_probe, "w") as _f:
+                _f.write("")
+            os.remove(test_probe)
+        except OSError:
+            cloned_base = os.path.join(tempfile.gettempdir(), "deploysafe_cloned_repos")
+            os.makedirs(cloned_base, exist_ok=True)
         dest_dir = os.path.join(cloned_base, repo_id)
 
         # Non-interactive git environment to prevent hanging on credentials
